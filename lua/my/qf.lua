@@ -1,27 +1,56 @@
--- не коментиовать в новой строке (когда создаем новую строку)
-vim.cmd([[autocmd BufEnter * set fo-=c fo-=r fo-=o]])
+-- читает слово под курсором, определяет расширение файла 
+-- поиск основан на запуске пользовательской команды (in cmd.lua) Rg <ext_file> <current_word>
+local function QuickfixCurrWord()
+    local current_mode = vim.api.nvim_get_mode().mode
+    local current_word
 
+    if current_mode == 'n' then
+        current_word = vim.fn.expand('<cword>')
+    elseif current_mode == 'v' or current_mode == 'V' or current_mode == '\22' then -- \22 = Ctrl-V
+			-- это для поиска выделенного фрагмента, а не одного слова
+			-- Сохраняем выделение в регистр "
+			vim.cmd('noautocmd normal! "xy')
+			-- Получаем выделенный текст из регистра x
+			-- Убираем последний символ если это перевод строки (в визуальном режиме часто добавляется)
+			current_word = vim.fn.getreg('x'):gsub('\n$', '')
+    else
+        vim.notify("Не поддерживаемый режим", vim.log.levels.WARN)
+        return
+    end
 
-vim.api.nvim_create_autocmd('TextYankPost', {
-	pattern = "*",
-  desc = 'Highlight when yanking (copy) text',
-  group = vim.api.nvim_create_augroup('highlight-yank', { clear = true }),
-  callback = function()
-    vim.highlight.on_yank({
-      timeout = 50,
-		})
-  end,
-})
+    if current_word == '' then
+        vim.notify("Ничего не выделено", vim.log.levels.WARN)
+        return
+    end
 
+    local ext_file = vim.fn.expand('%:e')
+    if ext_file == '' then
+        vim.notify("Файл без расширения", vim.log.levels.WARN)
+        return
+    end
 
--- форматирование файлов go css js на запись
--- pattern = {'*.go', '*.css', '*.js', '*.ts', '*.svelte'},
-vim.api.nvim_create_autocmd('BufWritePre', {
-  pattern = {'*.go', '*.css', '*.js', '*.ts'},
-  callback = function()
-    vim.lsp.buf.format({ async = false })
-  end
-})
+    -- Используем vim.system (асинхронно)
+    local args = { "rg", "--vimgrep", "--type", ext_file, current_word }
+
+		vim.system(args, { text = true }, function(out)
+			vim.schedule(function()
+				if out.code ~= 0 or out.stdout == "" then
+					vim.notify("Ничего не найдено или ошибка", vim.log.levels.INFO)
+					return
+				end
+				local lines = vim.split(out.stdout, "\n")
+				vim.fn.setqflist({}, ' ', {
+					title = string.format('Rg %s %s (%d)', ext_file, current_word, #lines),
+					lines = lines
+				})
+				vim.cmd("copen")
+			end)
+		end)
+
+end
+
+vim.keymap.set({'n','v'}, '<leader><F7>', QuickfixCurrWord, {desc = 'Quickfix current word'})
+
 
 -- Создаём свою команду :Rg для Quickfix (:vimgrep / :grep)
 -- на основе консольной утилиты rg (--vimgrep имеет режим вставания)
@@ -64,40 +93,17 @@ vim.api.nvim_create_user_command("Rg", function(opts)
   vim.cmd("copen")
 end, { nargs = "+" })
 
+
 -- привязка keymap для окна quickfix
 vim.api.nvim_create_autocmd('FileType', {
   pattern = 'qf',
   callback = function()
     -- vim.keymap.set('n', '<C-q>', ':cclose<CR>', { buffer = true, nowait = true })
     -- Можно добавить и другие удобные маппинги для quickfix окна
+		-- vim.diagnostic.setqflist
+		-- vim.diagnostic.setloclist
     vim.keymap.set('n', '<Esc>', ':cclose<CR>', { buffer = true, nowait = true })
     vim.keymap.set('n', 'q', ':cclose<CR>', { buffer = true, nowait = true })
   end
 })
-
-
--- keymap("n", "<Leader>ex", "<cmd>Ex %:p:h<CR>") -- Open Netrw in the current file's directory
--- улучшенное создание файла во встроенном fikes manager
-vim.api.nvim_create_autocmd("FileType", {
-	pattern = "netrw",
-	callback = function()
-
-		-- Improved file creation
-		vim.keymap.set("n", "%", function()
-			local dir = vim.b.netrw_curdir or vim.fn.expand("%:p:h")
-			vim.ui.input({ prompt = "Enter filename: " }, function(input)
-				if input and input ~= "" then
-					local filepath = dir .. "/" .. input
-					vim.cmd("!touch " .. vim.fn.shellescape(filepath))
-					vim.api.nvim_feedkeys("<C-l>", "n", false) -- обновление списка файлов
-				end
-			end)
-		end, { buffer = true, silent = true })
-	end,
-})
-
-
--- Регистрируем парсер 'bash' для всех файлов с типом 'sh'
-vim.treesitter.language.register('bash', 'sh')
-vim.treesitter.language.register('bash', 'conf')
 
