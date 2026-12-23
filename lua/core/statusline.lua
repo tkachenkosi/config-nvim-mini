@@ -1,8 +1,8 @@
 -- Глобальный флаг: "extended" или "minimal"
-_G.LspStatusMode = _G.LspStatusMode or 0
+_G.ToolsStatusMode = _G.ToolsStatusMode or 0
 
 -- Ветка git. Показывает branch в сообщении командной строки.
-local function getBranch()
+local function getNameGit()
 	local res, br = vim.fn.systemlist("git branch --show-current"), "None"
 	if #res > 0 and #res[1]<20 then
 		br = res[1]
@@ -12,25 +12,31 @@ end
 
 -- возвращает только имя LSP
 local function getNameLsp()
-  local clients = vim.lsp.get_clients({ bufnr = 0 })
+  local clients, msg = vim.lsp.get_clients({ bufnr = 0 }), "Lsp: "
   if #clients == 0 then
-    return "None"
+    return msg .. "None"
   end
 
-  -- Расширенный режим: имена клиентов + диагностика
 	local names = {}
 	for _, client in ipairs(clients) do
 		table.insert(names, client.name)
 	end
-	local lsp_name = table.concat(names, ",")
-	-- возвращаем только имя клиента LSP
-	return lsp_name
+	return msg .. table.concat(names, ",")
 end
 
+-- имя remote server
+local function getNameSrv()
+	-- Выделяем путь ДО имени файла (от начала до последнего слэша)
+	local last_slash = vim.v.servername:find("/[^/]*$")
+	if last_slash then
+		return ", Srv: " .. string.sub(vim.v.servername, last_slash+1)
+	end
+	return ""
+end
 
 -- диагностика LSP показываем только количество ошибок и предупреждений
-_G.MyLspStatus = function()
-  if _G.LspStatusMode < 1 then
+_G.ToolsStatus = function()
+  if _G.ToolsStatusMode < 1 then
     return ""
   end
 
@@ -53,11 +59,11 @@ end
 
 -- Переключение режима показа статуса LSP в statusline
 vim.keymap.set("n", "<leader>l", function()
-  _G.LspStatusMode = (_G.LspStatusMode + 1) % 2
+  _G.ToolsStatusMode = (_G.ToolsStatusMode + 1) % 2
 
-	local labels = { [0] = "off", [1] = getNameLsp() .. getBranch() }
+	local labels = { [0] = "Tools status off", [1] = getNameLsp() .. getNameGit() .. getNameSrv() }
   vim.cmd("redrawstatus")
-  vim.notify("Lsp: " .. labels[_G.LspStatusMode], vim.log.levels.INFO)
+  vim.notify(labels[_G.ToolsStatusMode], vim.log.levels.INFO)
 end, { noremap = true, silent = true, desc = "Toggle LSP status mode" })
 
 
@@ -77,7 +83,7 @@ vim.opt.statusline = table.concat({
   "%#HL_file# %-.50f%* ",
   "%#HL_modi#%-M%*",
   "%=",
-  "%#HL_lines# %{v:lua.MyLspStatus()} %*", -- <-- LSP-индикатор
+  "%#HL_lines# %{v:lua.ToolsStatus()} %*", -- <-- LSP-индикатор
   "%#HL_buff#%n%*",
   "%#HL_line# %v:%p%%/%*",
   "%#HL_lines#%L%*"}, "")

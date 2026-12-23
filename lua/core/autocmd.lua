@@ -2,31 +2,20 @@
 vim.cmd([[autocmd BufEnter * set fo-=c fo-=r fo-=o]])
 
 -- кратковременно подсвечивает скопированную строку или блок
--- local YankHighlightGrp = vim.api.nvim_create_augroup('YankHighlightGrp', {})
-
--- vim.api.nvim_create_autocmd('TextYankPost', {
--- 	group  = vim.api.nvim_create_augroup('YankHighlightGrp', {}),
---   pattern = '*',
---   callback = function()
---     vim.highlight.on_yank({
---       higroup = 'IncSearch',
---       timeout = 30,
---     })
---   end,
--- })
-
+-- -vim.hl.on_yank is deprecated. Run ":checkhealth" vim.deprecated for 
+-- :checkhealth nvim-treesitter
+-- :checkhealth vim.treesitter- local YankHighlightGrp = vim.api.nvim_create_augroup('YankHighlightGrp', {})
 
 vim.api.nvim_create_autocmd('TextYankPost', {
-	pattern = "*",
+  pattern = "*",
   desc = 'Highlight when yanking text',
   group = vim.api.nvim_create_augroup('highlight-yank', { clear = true }),
   callback = function()
-    vim.highlight.on_yank({
+    vim.hl.hl_op({
       timeout = 50,
-		})
+    })
   end,
 })
-
 
 -- форматирование файлов go css js на запись
 -- pattern = {'*.go', '*.css', '*.js', '*.ts', '*.svelte'},
@@ -95,15 +84,21 @@ vim.api.nvim_create_autocmd("FileType", {
 
 
 -- Функция, которая устанавливает заголовок в имя текущей директории
-local function set_terminal_title()
+-- local function set_terminal_title()
   -- vim.fn.getcwd() возвращает текущий рабочий каталог (cwd)
   -- :t в fnamemodify берёт только "хвост" (имя самой папки)
   -- local folder_name = vim.fn.fnamemodify(vim.fn.getcwd(), ":t")
-	local folder_name = "Nvim " .. vim.fn.fnamemodify(vim.fn.getcwd(), ":~")
-  vim.opt.titlestring = folder_name
-end
+
+	-- local folder_name = "Nvim " .. vim.fn.fnamemodify(vim.fn.getcwd(), ":~")
+	-- local folder_name = "Nvim " .. " * " .. vim.uv.os_gethostname() .. " * " .. vim.fn.fnamemodify(vim.uv.cwd(), ":~")
+
+	-- local folder_name = "Nvim " .. " * " .. vim.uv.os_gethostname() .. " * " .. vim.uv.cwd()
+  -- vim.opt.titlestring = folder_name
+-- end
 
 vim.api.nvim_create_autocmd({ "VimEnter", "DirChanged" }, {
-  callback = set_terminal_title,
-  desc = "Set terminal title to cwd with $HOME stripped",
+  callback = function()
+		vim.opt.titlestring = "Nvim  * " .. vim.uv.os_gethostname() .. " * " .. vim.uv.cwd()
+	end,
+  desc = "Set terminal title",
 })

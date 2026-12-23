@@ -1,0 +1,24 @@
+{
+  "plugins": {
+    "gruvboxsi.nvim": {
+      "rev": "5633fa1047f9a55cc545b035262ed7b6a32f50fa",
+      "src": "https://github.com/tkachenkosi/gruvboxsi.nvim.git",
+      "version": "'master'"
+    },
+    "malpha.nvim": {
+      "rev": "aeb467ee26cca099d430e043af631d360d07bc6c",
+      "src": "https://github.com/tkachenkosi/malpha.nvim.git",
+      "version": "'master'"
+    },
+    "mautopairs.nvim": {
+      "rev": "1c7bc3a804ea108766a0204472fbecd7d9fa7d79",
+      "src": "https://github.com/tkachenkosi/mautopairs.nvim.git",
+      "version": "'master'"
+    },
+    "mbuffers.nvim": {
+      "rev": "552cdc83ec7400abfcb479f7a2321fab35396dec",
+      "src": "https://github.com/tkachenkosi/mbuffers.nvim.git",
+      "version": "'master'"
+    }
+  }
+}
