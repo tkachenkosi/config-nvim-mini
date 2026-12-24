@@ -1,7 +1,7 @@
 require("core.options")
 require("core.statusline")
 require("core.keymaps")
-require("core.autocmd")
+require("core.autocmd-mini")
 -- require("core.lsp")
 require('my.netrw')
 require('my.qf')
