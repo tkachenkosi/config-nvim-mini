@@ -2,13 +2,22 @@
 
 -- делаем так что бы после выбора файла в dir.lua буфер закрывался
 vim.api.nvim_create_autocmd("FileType", {
-  pattern = "directory",				-- сработает только для dir.lua
-  callback = function()
-    vim.bo.bufhidden = "delete"	-- буфер dir.lua удаляется, как только становится скрытым
-		vim.bo.buflisted = false		-- скрыть из :ls и большинства пикеров
+  pattern = "directory",
+  callback = function(args)
+    vim.bo.bufhidden = "delete"   -- буфер dir.lua удаляется, как только становится скрытым
+    vim.bo.buflisted = false      -- скрыть из :ls и большинства пикеров
+
+    -- "q" — закрыть dir.lua без выбора файла (только для этого буфера)
+    vim.keymap.set("n", "q", function()
+      vim.api.nvim_buf_delete(args.buf, { force = true })
+    end, {
+      buffer = args.buf,          -- keymap привязан к конкретному буферу dir.lua
+      nowait = true,              -- не ждать продолжения маппинга (qa, qq и т.п.)
+      silent = true,
+      desc = "Close dir.lua without selecting",
+    })
   end,
 })
-
 
 local ns = vim.api.nvim_create_namespace('my.dir.classify')
 
